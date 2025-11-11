@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Monitoring With Therapy Suggestions</title>
+  <link rel="stylesheet" href="style.css" />
+  
+  <!-- MediaPipe Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  
+  <!-- PDF Generation Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>🏥 Smart Monitoring With therapy Suggestions</h1>
+      <p>Real-time posture analysis with voice-guided therapy(ARB)</p>
+      <a href="dashboard.html" class="dashboard-link">📊 View Dashboard & Analytics</a>
+      <a href="database.html" class="dashboard-link" style="margin-left: 10px;">🗄️ View Database</a>
+    </div>
+
+    <!-- User Health Data Section (TOP) -->
+    <div class="health-data-section">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="margin: 0;">👤 User Health Profile</h2>
+        <button onclick="switchUser()" class="btn" style="width: auto; padding: 10px 20px; margin: 0; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);">
+          🔄 Switch User
+        </button>
+      </div>
+      
+      <div id="currentUserInfo" style="background: #e3f2fd; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; display: none;">
+        <strong>Current User:</strong> <span id="displayUserName">Not logged in</span>
+      </div>
+      
+      <div class="health-data-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Language / ಭಾಷೆ</label>
+            <select id="languageSelect" title="Select Language">
+              <option value="en">English</option>
+              <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label id="nameLabel">Full Name</label>
+            <input type="text" id="nameInput" placeholder="Enter your name" />
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="genderInput" title="Select Gender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label id="ageLabel">Age</label>
+            <input type="number" id="ageInput" placeholder="35" min="1" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label id="weightLabel">Weight (kg)</label>
+            <input type="number" id="weightInput" placeholder="65" step="0.1" />
+          </div>
+
+          <div class="form-group">
+            <label id="heightLabel">Height (m)</label>
+            <input type="number" id="heightInput" placeholder="1.70" step="0.01" />
+          </div>
+
+          <div class="form-group">
+            <label>Health Condition</label>
+            <select id="disease" title="Select Health Condition">
+              <option value="">-- Select Condition --</option>
+              <option value="back_pain">Back Pain</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label id="durationLabel">Exercise Duration</label>
+            <select id="durationSelect" title="Select Exercise Duration">
+              <option value="60">1 Minute</option>
+              <option value="180">3 Minutes</option>
+              <option value="300">5 Minutes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <button id="calcBMI" class="btn">Calculate BMI</button>
+          <button id="suggestBtn" class="btn">Get Exercise Recommendations</button>
+        </div>
+
+        <div id="bmiResult" style="margin-top: 15px; display: none;"></div>
+      </div>
+    </div>
+
+    <!-- Main Content Grid (BOTTOM) -->
+    <div class="main-content">
+      <!-- Left Panel - Camera Monitoring -->
+      <div class="monitor-panel">
+        <!-- Camera Controls -->
+        <div class="camera-controls">
+          <button id="startCamera" class="btn">📷 Start Camera</button>
+          <button id="stopCamera" class="btn btn-secondary" style="display:none;">🛑 Stop Camera</button>
+          <button id="voiceToggle" class="btn btn-success" style="display:none;">🔊 Voice ON</button>
+        </div>
+
+        <!-- Target Angles Display -->
+        <div id="targetAngles" class="target-angles" style="display:none;">
+          <h4>🎯 Target Angles for Perfect Posture</h4>
+          <div id="targetGrid" class="target-grid"></div>
+        </div>
+
+        <!-- Video Container -->
+        <div class="video-container">
+          <video id="input" autoplay playsinline style="display:none;"></video>
+          <canvas id="output"></canvas>
+        </div>
+
+        <!-- Live Angle Display -->
+        <div id="liveAngles" class="angle-display" style="display:none;"></div>
+
+        <!-- Feedback Section -->
+        <div class="feedback-section">
+          <div class="feedback-card">
+            <h3>💬 Real-time Guidance</h3>
+            <div id="feedbackText">Select an exercise to begin</div>
+            <div id="accuracyScore"></div>
+          </div>
+
+          <div class="feedback-card">
+            <h3>⏱️ Session Info</h3>
+            <div id="timerDisplay"></div>
+            <div id="repDisplay"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel - Exercise Info -->
+      <div class="exercise-panel">
+        <h2>🏋️ Exercise Guide</h2>
+        
+        <div id="asanaList" style="margin-bottom: 20px;"></div>
+
+        <!-- Exercise Preview -->
+        <div class="exercise-preview">
+          <img id="asanaImg" src="" alt="Exercise Demo" style="display:none;" />
+          
+          <div id="benefitsSection" style="display:none;">
+            <h3 id="benefitsTitle">Benefits</h3>
+            <ul id="benefitsList"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Files -->
+  <script src="language.js"></script>
+  <script src="knowledge_base.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
